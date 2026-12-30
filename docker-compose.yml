@@ -1,0 +1,54 @@
+# Full local stack: MongoDB + API + web client.
+#   docker compose up --build
+#   → client  http://localhost:8081
+#   → api     http://localhost:5001/api/health
+#
+# Create the first admin once the stack is up:
+#   docker compose exec api npm run create-admin
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: ./server
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 5001
+      MONGO_URI: mongodb://mongo:27017/job_portal
+      JWT_SECRET: ${JWT_SECRET:-local_compose_secret_change_me_0123456789abcdef}
+      JWT_EXPIRES_IN: 2h
+      CORS_ORIGINS: http://localhost:8081
+      STORAGE_DRIVER: local
+    volumes:
+      # A named volume keeps résumés across container restarts locally.
+      # In production use object storage instead — see services/storage.js.
+      - resume_data:/app/uploads
+    ports:
+      - "5001:5001"
+
+  client:
+    build:
+      context: ./client
+      args:
+        VITE_API_URL: http://localhost:5001
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "8081:80"
+
+volumes:
+  mongo_data:
+  resume_data:

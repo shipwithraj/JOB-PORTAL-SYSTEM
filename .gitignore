@@ -1,0 +1,13 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.local
+*.log
+.DS_Store
+shots/
+uploads/*
+!uploads/.gitkeep
+e2e.cjs
+shots.cjs
+dbg*.cjs
